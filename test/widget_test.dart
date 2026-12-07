@@ -1,9 +1,4 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,20 +6,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fcmtest/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('shows the FCM installation ID and foreground messages', (
+    WidgetTester tester,
+  ) async {
+    final client = FakeFcmClient();
+    await tester.pumpWidget(MyApp(client: client));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('FCM Test Console'), findsOneWidget);
+    expect(find.text('test-fid'), findsOneWidget);
+    expect(find.text('No messages received yet.'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    client.messages.add(
+      const FcmMessage(title: 'Test title', body: 'Test body'),
+    );
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Test title'), findsOneWidget);
+    expect(find.text('Test body'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await client.dispose();
   });
+}
+
+class FakeFcmClient implements FcmClient {
+  final StreamController<String> registrations =
+      StreamController<String>.broadcast();
+  final StreamController<FcmMessage> messages =
+      StreamController<FcmMessage>.broadcast();
+  final StreamController<FcmMessage> notificationTaps =
+      StreamController<FcmMessage>.broadcast();
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> register() async {
+    registrations.add('test-fid');
+  }
+
+  @override
+  Stream<String> get onRegistered => registrations.stream;
+
+  @override
+  Stream<FcmMessage> get onMessage => messages.stream;
+
+  @override
+  Stream<FcmMessage> get onNotificationTap => notificationTaps.stream;
+
+  @override
+  Future<FcmMessage?> getInitialMessage() async => null;
+
+  Future<void> dispose() async {
+    await registrations.close();
+    await messages.close();
+    await notificationTaps.close();
+  }
 }

@@ -1,8 +1,24 @@
 # fcmtest
 
-A Flutter app and a small Node.js API for testing Firebase Cloud Messaging (FCM)
-without Cloud Functions. The API runs on Render and uses FCM HTTP v1 through
-the Firebase Admin SDK.
+A Flutter Android app and a small Node.js API for testing Firebase Cloud
+Messaging (FCM) without Cloud Functions. The API runs on Render and uses FCM
+HTTP v1 through the Firebase Admin SDK.
+
+## Run the Android app
+
+The app is registered in Firebase as `com.fcmtest.com`. The
+`android/app/google-services.json` file must contain that Android client.
+Install dependencies and run the app on an Android device:
+
+```powershell
+flutter pub get
+flutter run
+```
+
+On launch, the app requests notification permission, registers for FCM, and
+shows the Firebase Installation ID (FID). Use **Copy FID** to copy it.
+Foreground messages are shown in the app; notification messages received in
+the background are handled by Android.
 
 ## Deploy the API to Render
 
@@ -27,22 +43,19 @@ be extracted and is not suitable for a production user-facing send flow.
 
 ## Send a test notification
 
-First, register the Android app in the same Firebase project using the
-application ID `com.example.fcmtest`, download `google-services.json` into
-`android/app`, and configure the Flutter app with Firebase Messaging. Use the
-device's current FCM registration token as `token` below.
+Use the device's current FCM installation ID shown in the app as `fid` below.
 
 In PowerShell, set the deployed Render URL, the API key, and the device token,
 then send:
 
 ```powershell
-$apiUrl = "https://YOUR-SERVICE.onrender.com"
+$apiUrl = "https://fcmtest-hc38.onrender.com"
 $apiKey = "YOUR_ADMIN_API_KEY"
-$deviceToken = "YOUR_FCM_DEVICE_TOKEN"
+$fid = "YOUR_FCM_INSTALLATION_ID"
 
 $headers = @{ "x-api-key" = $apiKey }
 $message = @{
-  token = $deviceToken
+  fid = $fid
   title = "FCM test"
   body = "Hello from your Render API"
 } | ConvertTo-Json
@@ -52,5 +65,5 @@ Invoke-RestMethod -Method Post -Uri "$apiUrl/send" -Headers $headers `
 ```
 
 The response contains the FCM message ID when Firebase accepts the message.
-Notifications may not appear while the app is in the foreground unless the
-Flutter app handles foreground messages.
+Foreground messages appear in the app. In the background, Android displays the
+notification.

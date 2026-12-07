@@ -48,23 +48,23 @@ app.post('/send', async (request, response) => {
     return response.status(401).json({ error: 'Unauthorized' });
   }
 
-  const { token, title, body } = request.body || {};
+  const { fid, title, body } = request.body || {};
   if (
-    typeof token !== 'string' ||
-    token.trim().length === 0 ||
+    typeof fid !== 'string' ||
+    fid.trim().length === 0 ||
     typeof title !== 'string' ||
     title.trim().length === 0 ||
     typeof body !== 'string' ||
     body.trim().length === 0
   ) {
     return response.status(400).json({
-      error: 'token, title, and body must be non-empty strings',
+      error: 'fid, title, and body must be non-empty strings',
     });
   }
 
   try {
     const messageId = await getMessaging().send({
-      token: token.trim(),
+      fid: fid.trim(),
       notification: {
         title: title.trim(),
         body: body.trim(),
