@@ -1,0 +1,17 @@
+{
+  "name": "fcmtest-render-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small Firebase Cloud Messaging HTTP API for Render",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "firebase-admin": "^14.5.1"
+  }
+}
