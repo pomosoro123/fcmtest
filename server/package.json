@@ -5,7 +5,8 @@
   "description": "A small Firebase Cloud Messaging HTTP API for Render",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22"

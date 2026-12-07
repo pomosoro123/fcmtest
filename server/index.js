@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { cert, initializeApp, getApps } = require('firebase-admin/app');
 const { getMessaging } = require('firebase-admin/messaging');
+const { buildMessage, ValidationError } = require('./message');
 
 const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 const apiKey = process.env.ADMIN_API_KEY;
@@ -48,28 +49,18 @@ app.post('/send', async (request, response) => {
     return response.status(401).json({ error: 'Unauthorized' });
   }
 
-  const { fid, title, body } = request.body || {};
-  if (
-    typeof fid !== 'string' ||
-    fid.trim().length === 0 ||
-    typeof title !== 'string' ||
-    title.trim().length === 0 ||
-    typeof body !== 'string' ||
-    body.trim().length === 0
-  ) {
-    return response.status(400).json({
-      error: 'fid, title, and body must be non-empty strings',
-    });
+  let message;
+  try {
+    message = buildMessage(request.body);
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return response.status(400).json({ error: error.message });
+    }
+    throw error;
   }
 
   try {
-    const messageId = await getMessaging().send({
-      fid: fid.trim(),
-      notification: {
-        title: title.trim(),
-        body: body.trim(),
-      },
-    });
+    const messageId = await getMessaging().send(message);
     return response.json({ messageId });
   } catch (error) {
     const code = error.code || 'unknown';

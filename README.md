@@ -16,9 +16,16 @@ flutter run
 ```
 
 On launch, the app requests notification permission, registers for FCM, and
-shows the Firebase Installation ID (FID). Use **Copy FID** to copy it.
-Foreground messages are shown in the app; notification messages received in
-the background are handled by Android.
+shows the Firebase Installation ID (FID). Use **Copy FID** to copy it. Text
+and image notifications appear in the app, are stored in the local Inbox, and
+show as Android notifications in both foreground and background. Background
+delivery uses a high-priority FCM data message and the app's Android background
+handler; force-stopped apps may not receive messages until launched again.
+
+The demo notification buttons can open the console, Inbox, or message details,
+or mark a message read. They always open the app. The API accepts only these
+allowlisted targets and at most three buttons. Image URLs must be public HTTPS
+URLs that return an image smaller than 5 MB.
 
 ## Deploy the API to Render
 
@@ -65,5 +72,58 @@ Invoke-RestMethod -Method Post -Uri "$apiUrl/send" -Headers $headers `
 ```
 
 The response contains the FCM message ID when Firebase accepts the message.
-Foreground messages appear in the app. In the background, Android displays the
-notification.
+
+### Text with action buttons
+
+```powershell
+$actions = @(
+  @{ id = "open_inbox"; label = "Open inbox"; target = "inbox" },
+  @{ id = "mark_read"; label = "Mark read"; target = "mark_read" },
+  @{ id = "details"; label = "Details"; target = "details" }
+)
+$message = @{
+  fid = $fid
+  type = "text"
+  title = "Action test"
+  body = "Try one of the buttons"
+  actions = $actions
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Method Post -Uri "$apiUrl/send" -Headers $headers `
+  -ContentType "application/json" -Body $message
+```
+
+### Image notification
+
+```powershell
+$message = @{
+  fid = $fid
+  type = "image"
+  title = "Image test"
+  body = "The image appears in the expanded notification"
+  imageUrl = "https://example.com/public-demo-image.jpg"
+  actions = @(
+    @{ id = "open_details"; label = "View details"; target = "details" }
+  )
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Method Post -Uri "$apiUrl/send" -Headers $headers `
+  -ContentType "application/json" -Body $message
+```
+
+The supported action targets are `home`, `inbox`, `details`, and `mark_read`.
+The Render API sends data-only messages; the Android app builds the visible
+notification and downloads images. An image download failure is logged and
+the text notification is still shown.
+
+## Test
+
+Run the API payload validation tests and Flutter tests:
+
+```powershell
+Push-Location server
+npm test
+Pop-Location
+flutter analyze
+flutter test
+```
